@@ -1,0 +1,188 @@
+/* =============================================================================
+   src/styles/global.css
+   Global stylesheet for the Personal Hub.
+   - Tailwind CSS directives
+   - Custom CSS variables for the design system
+   - Scrollbar theming (light + dark)
+   - Base typography & smooth transitions
+   ============================================================================= */
+
+/* --------------------------------------------------------------------------
+   Tailwind Directives
+   -------------------------------------------------------------------------- */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --------------------------------------------------------------------------
+   Design Token Definitions
+   -------------------------------------------------------------------------- */
+@layer base {
+  :root {
+    /* Light-mode palette */
+    --color-bg:          theme('colors.slate.50');
+    --color-bg-subtle:   theme('colors.slate.100');
+    --color-surface:     theme('colors.white');
+    --color-border:      theme('colors.slate.200');
+    --color-fg:          theme('colors.slate.900');
+    --color-fg-muted:    theme('colors.slate.500');
+    --color-accent:      theme('colors.indigo.600');
+    --color-accent-hover:theme('colors.indigo.700');
+
+    /* Scrollbar — light */
+    --scrollbar-track:   theme('colors.slate.100');
+    --scrollbar-thumb:   theme('colors.slate.300');
+    --scrollbar-thumb-hover: theme('colors.slate.400');
+  }
+
+  .dark {
+    /* Dark-mode palette */
+    --color-bg:          theme('colors.slate.950');
+    --color-bg-subtle:   theme('colors.slate.900');
+    --color-surface:     theme('colors.slate.800');
+    --color-border:      theme('colors.slate.700');
+    --color-fg:          theme('colors.slate.50');
+    --color-fg-muted:    theme('colors.slate.400');
+    --color-accent:      theme('colors.indigo.400');
+    --color-accent-hover:theme('colors.indigo.300');
+
+    /* Scrollbar — dark */
+    --scrollbar-track:   theme('colors.slate.900');
+    --scrollbar-thumb:   theme('colors.slate.700');
+    --scrollbar-thumb-hover: theme('colors.slate.500');
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Base Resets & Element Defaults
+   -------------------------------------------------------------------------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    /* Smooth scrolling for in-page anchors */
+    scroll-behavior: smooth;
+    /* Prevent layout shift from scrollbar appearing/disappearing */
+    scrollbar-gutter: stable;
+    /* Font-size base for rem calculations */
+    font-size: 16px;
+  }
+
+  body {
+    font-family: theme('fontFamily.sans');
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Accessible focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* Remove default list styling */
+  ul,
+  ol {
+    list-style: none;
+  }
+
+  /* Responsive images by default */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  /* Inherit fonts for form elements */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  /* Sensible heading weights */
+  h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-fg);
+  }
+
+  a {
+    color: var(--color-accent);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+
+  a:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+  }
+
+  hr {
+    border-color: var(--color-border);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Custom Scrollbar Styles
+   Targets WebKit (Chrome, Edge, Safari) with a CSS-variable-driven palette
+   that automatically switches on .dark class change.
+   -------------------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 999px;
+  /* Inset border creates a floating pill effect */
+  border: 2px solid var(--scrollbar-track);
+  transition: background 200ms ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
+}
+
+/* Firefox scrollbar (limited styling support) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+/* --------------------------------------------------------------------------
+   Utility: Smooth colour transitions
+   Applied to the layout wrapper in BaseLayout.astro; declared here
+   so all child elements can inherit.
+   -------------------------------------------------------------------------- */
+@layer utilities {
+  .transition-theme {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 300ms;
+  }
+}
