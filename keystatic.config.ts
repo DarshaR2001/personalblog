@@ -22,8 +22,8 @@ const storage = isProd
   ? ({
       kind: 'github' as const,
       repo: {
-        owner: 'darsharanasinghe',   // ← your GitHub username
-        name:  'personal-hub',       // ← your repository name
+        owner: 'DarshaR2001',       // ← your GitHub username
+        name:  'personalblog',      // ← your repository name
       },
     })
   : ({ kind: 'local' as const });
