@@ -1,0 +1,14 @@
+---
+/**
+ * src/pages/admin.astro
+ *
+ * Friendly redirect: /admin → /keystatic
+ *
+ * In Astro hybrid mode, pages are pre-rendered (static) by default.
+ * `Astro.redirect()` is a server-side Response — it requires SSR.
+ * `export const prerender = false` opts this single page into SSR mode.
+ */
+export const prerender = false;
+
+return Astro.redirect('/keystatic', 302);
+---
