@@ -1,0 +1,308 @@
+---
+/**
+ * src/pages/blog/[slug].astro
+ *
+ * Dynamic Blog Post Page — one static route per non-draft blog entry.
+ *
+ * Features:
+ *  • getStaticPaths() pre-builds every non-draft post at build time.
+ *  • Renders MDX content inside Tailwind's `prose dark:prose-invert` wrapper.
+ *  • Hero section with title, description, date, reading-time estimate, tags.
+ *  • Optional AudioPlayer if the post has an audioTrack frontmatter field.
+ *  • Scroll-progress indicator bar pinned to the top of the viewport.
+ *  • Prev / Next post navigation links.
+ *  • Full SEO & OG meta delegated to BaseLayout.
+ */
+
+import BaseLayout  from '../../layouts/BaseLayout.astro';
+import Navbar      from '../../components/Navbar.astro';
+import Footer      from '../../components/Footer.astro';
+import AudioPlayer from '../../components/AudioPlayer.astro';
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+// ── Static paths ──────────────────────────────────────────────────────────────
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+
+  return posts
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+    .map((post, index, arr) => ({
+      params: { slug: post.slug },
+      props: {
+        post,
+        prev: arr[index + 1] ?? null,
+        next: arr[index - 1] ?? null,
+      },
+    }));
+}
+
+// ── Props ─────────────────────────────────────────────────────────────────────
+interface Props {
+  post: CollectionEntry<'blog'>;
+  prev: CollectionEntry<'blog'> | null;
+  next: CollectionEntry<'blog'> | null;
+}
+
+const { post, prev, next } = Astro.props;
+const { Content } = await post.render();
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function formatDate(d: Date) {
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric', month: 'long', day: 'numeric',
+  });
+}
+
+/** Rough word-count reading-time estimate (200 wpm). */
+function readingTime(body: string): string {
+  const words = body.trim().split(/\s+/).length;
+  const mins  = Math.max(1, Math.round(words / 200));
+  return `${mins} min read`;
+}
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={post.data.ogImage}
+>
+  <!-- Scroll-progress bar -->
+  <div
+    id="scroll-progress"
+    class="
+      fixed top-0 left-0 z-[60]
+      h-0.5 bg-gradient-to-r from-indigo-500 to-purple-500
+      transition-[width] duration-100 will-change-[width]
+    "
+    style="width:0%"
+    role="progressbar"
+    aria-label="Reading progress"
+    aria-valuenow={0}
+    aria-valuemin={0}
+    aria-valuemax={100}
+  ></div>
+
+  <Navbar />
+
+  <main id="main-content" class="flex-1">
+
+    <!-- ── Article Header ─────────────────────────────────────────────── -->
+    <header class="
+      py-16 lg:py-24
+      bg-gradient-to-b from-slate-50/80 to-white
+      dark:from-slate-900/60 dark:to-slate-950
+      border-b border-slate-200 dark:border-slate-800
+    ">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6">
+
+        <!-- Back link -->
+        <a
+          href="/blog"
+          class="
+            inline-flex items-center gap-1.5 mb-6
+            text-sm text-slate-500 dark:text-slate-400
+            hover:text-slate-900 dark:hover:text-slate-50
+            transition-colors duration-200
+            focus-visible:outline-none focus-visible:underline
+          "
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"/>
+          </svg>
+          All posts
+        </a>
+
+        <!-- Tags -->
+        <div class="flex flex-wrap gap-2 mb-5">
+          {post.data.tags.map(tag => (
+            <span class="
+              px-3 py-1 rounded-full text-xs font-medium
+              bg-indigo-50 dark:bg-indigo-950/60
+              text-indigo-700 dark:text-indigo-300
+              border border-indigo-200 dark:border-indigo-800
+            ">
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        <!-- Title -->
+        <h1 class="
+          text-3xl sm:text-4xl lg:text-5xl
+          font-extrabold tracking-tight leading-[1.15]
+          text-slate-900 dark:text-slate-50
+        ">
+          {post.data.title}
+        </h1>
+
+        <!-- Description -->
+        <p class="mt-4 text-lg text-slate-600 dark:text-slate-400 leading-relaxed">
+          {post.data.description}
+        </p>
+
+        <!-- Meta row -->
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-slate-500 dark:text-slate-400">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate)}
+          </time>
+          <span aria-hidden="true">·</span>
+          <span>{readingTime(post.body)}</span>
+          {post.data.audioTrack && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span class="
+                inline-flex items-center gap-1
+                text-indigo-600 dark:text-indigo-400 font-medium
+              ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                </svg>
+                Audio version available
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+    </header>
+
+    <!-- ── Optional Audio Player ──────────────────────────────────────── -->
+    {post.data.audioTrack && (
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 pt-8">
+        <AudioPlayer
+          src={post.data.audioTrack}
+          title={`Listen: ${post.data.title}`}
+        />
+      </div>
+    )}
+
+    <!-- ── Article Body ───────────────────────────────────────────────── -->
+    <article class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+      <div class="
+        prose prose-slate dark:prose-invert
+        prose-lg
+        max-w-none
+        prose-headings:font-extrabold prose-headings:tracking-tight
+        prose-a:text-indigo-600 dark:prose-a:text-indigo-400
+        prose-a:no-underline hover:prose-a:underline
+        prose-code:text-indigo-700 dark:prose-code:text-indigo-300
+        prose-code:bg-indigo-50 dark:prose-code:bg-indigo-950/50
+        prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded
+        prose-pre:bg-slate-900 dark:prose-pre:bg-slate-800
+        prose-img:rounded-xl prose-img:shadow-lg
+        prose-blockquote:border-indigo-500 prose-blockquote:text-slate-600 dark:prose-blockquote:text-slate-400
+      ">
+        <Content />
+      </div>
+    </article>
+
+    <!-- ── Post Navigation ────────────────────────────────────────────── -->
+    {(prev || next) && (
+      <nav
+        class="
+          max-w-3xl mx-auto px-4 sm:px-6 pb-16
+          border-t border-slate-200 dark:border-slate-800
+          pt-8
+        "
+        aria-label="Post navigation"
+      >
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+          <!-- Previous post -->
+          {prev ? (
+            <a
+              href={`/blog/${prev.slug}`}
+              class="
+                group flex flex-col gap-1 p-4 rounded-xl
+                border border-slate-200 dark:border-slate-700
+                hover:border-indigo-300 dark:hover:border-indigo-600
+                hover:bg-slate-50 dark:hover:bg-slate-800/50
+                transition-all duration-200
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500
+              "
+            >
+              <span class="
+                text-xs text-slate-400 dark:text-slate-500
+                flex items-center gap-1
+              ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                Previous
+              </span>
+              <span class="
+                text-sm font-semibold
+                text-slate-700 dark:text-slate-300
+                group-hover:text-indigo-600 dark:group-hover:text-indigo-400
+                transition-colors duration-200
+                line-clamp-2
+              ">
+                {prev.data.title}
+              </span>
+            </a>
+          ) : <div></div>}
+
+          <!-- Next post -->
+          {next ? (
+            <a
+              href={`/blog/${next.slug}`}
+              class="
+                group flex flex-col gap-1 p-4 rounded-xl text-right
+                border border-slate-200 dark:border-slate-700
+                hover:border-indigo-300 dark:hover:border-indigo-600
+                hover:bg-slate-50 dark:hover:bg-slate-800/50
+                transition-all duration-200 sm:text-right
+                focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500
+              "
+            >
+              <span class="
+                text-xs text-slate-400 dark:text-slate-500
+                flex items-center justify-end gap-1
+              ">
+                Next
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <path d="M5 12h14M12 5l7 7-7 7"/>
+                </svg>
+              </span>
+              <span class="
+                text-sm font-semibold
+                text-slate-700 dark:text-slate-300
+                group-hover:text-indigo-600 dark:group-hover:text-indigo-400
+                transition-colors duration-200
+                line-clamp-2
+              ">
+                {next.data.title}
+              </span>
+            </a>
+          ) : <div></div>}
+        </div>
+      </nav>
+    )}
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<!-- ── Scroll-progress script ─────────────────────────────────────────────── -->
+<script>
+  const bar = document.getElementById('scroll-progress') as HTMLDivElement;
+
+  function updateProgress() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const pct       = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+    bar.style.width = `${pct}%`;
+    bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  updateProgress();
+</script>

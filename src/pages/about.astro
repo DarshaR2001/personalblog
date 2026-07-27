@@ -1,0 +1,381 @@
+---
+/**
+ * src/pages/about.astro
+ *
+ * About Page — Darsha Ranasinghe
+ * Operating at the intersection of Software Engineering & Law.
+ */
+
+import BaseLayout           from '../layouts/BaseLayout.astro';
+import Navbar               from '../components/Navbar.astro';
+import Footer               from '../components/Footer.astro';
+import PronunciationWidget  from '../components/PronunciationWidget.astro';
+
+const TECH_SKILLS = [
+  { category: 'Languages',     items: ['TypeScript', 'JavaScript', 'Ballerina', 'Node.js', 'SQL'] },
+  { category: 'Frontend',      items: ['React', 'Next.js', 'Astro', 'Tailwind CSS'] },
+  { category: 'Mobile & APIs', items: ['React Native', 'RESTful APIs', 'Microservices', 'GraphQL'] },
+  { category: 'Databases & Security', items: ['PostgreSQL', 'Redis', 'WSO2 Identity Server', 'OAuth2 / OIDC'] },
+];
+
+const LEGAL_FOCUS = [
+  { topic: 'Statutory Interpretation', desc: 'Analyzing legal texts with strict logical frameworks similar to syntax parsing in compilers.' },
+  { topic: 'Constitutional Law',       desc: 'Understanding governance structures, fundamental rights, and regulatory boundaries.' },
+  { topic: 'Legal Research',           desc: 'Applying analytical rigour and case precedent analysis to technology compliance.' },
+  { topic: 'Tech Compliance & Architecture', desc: 'Designing software architectures that are compliant by design with data privacy & election laws.' },
+];
+
+const EDUCATION = [
+  {
+    degree: 'B.Sc. (Hons) in Information Technology & Management',
+    institution: 'University of Moratuwa',
+    status: 'Currently Pursuing',
+    badge: 'Tech',
+  },
+  {
+    degree: 'LL.B. (Bachelor of Laws)',
+    institution: 'The Open University of Sri Lanka',
+    status: 'Concurrently Completing',
+    badge: 'Law',
+  },
+  {
+    degree: 'Attorney-at-Law Qualification',
+    institution: 'Sri Lanka Law College',
+    status: 'Currently Studying',
+    badge: 'Legal Practice',
+  },
+];
+
+const EXTRACURRICULARS = [
+  {
+    title: 'Rugby Player',
+    desc: 'Playing competitive rugby, honing teamwork, resilience, and high-pressure decision making.',
+    emoji: '🏉',
+  },
+  {
+    title: 'Sri Lanka Law College Band',
+    desc: 'Making music and performing as part of the official Law College band ensemble.',
+    emoji: '🎸',
+  },
+  {
+    title: 'Classical Music Society',
+    desc: 'Active musician with the Classical Music Society at the University of Moratuwa.',
+    emoji: '🎻',
+  },
+];
+---
+
+<BaseLayout
+  title="About — Darsha Ranasinghe"
+  description="Darsha Ranasinghe operates at the intersection of software engineering and law. B.Sc. IT&M candidate at Uni of Moratuwa, LL.B. candidate at OUSL, and Attorney-at-Law student at Sri Lanka Law College."
+>
+  <Navbar />
+
+  <main id="main-content" class="flex-1">
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         BIO HEADER & PORTRAIT
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <section
+      class="
+        py-16 lg:py-24
+        bg-gradient-to-b from-indigo-50/50 to-white
+        dark:from-indigo-950/20 dark:to-slate-950
+        border-b border-slate-200 dark:border-slate-800
+      "
+      aria-labelledby="about-heading"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+          <!-- Left: Bio Text -->
+          <div class="lg:col-span-7 flex flex-col gap-6">
+            <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
+              Software Engineering &amp; Law
+            </p>
+
+            <!-- Name + Pronunciation -->
+            <div class="flex flex-wrap items-center gap-4">
+              <h1
+                id="about-heading"
+                class="
+                  text-3xl sm:text-4xl lg:text-5xl
+                  font-extrabold tracking-tight
+                  text-slate-900 dark:text-slate-50
+                "
+              >
+                Darsha Ranasinghe
+              </h1>
+              <PronunciationWidget name="Darsha" audioSrc="/audio/pronunciation.mp3" />
+            </div>
+
+            <!-- Role Badges -->
+            <div class="flex flex-wrap gap-2.5">
+              <span class="
+                px-3 py-1 rounded-full text-xs font-semibold
+                bg-indigo-100 dark:bg-indigo-950/80
+                text-indigo-800 dark:text-indigo-300
+                border border-indigo-200 dark:border-indigo-800
+              ">
+                Full-Stack &amp; Mobile Engineer
+              </span>
+              <span class="
+                px-3 py-1 rounded-full text-xs font-semibold
+                bg-purple-100 dark:bg-purple-950/80
+                text-purple-800 dark:text-purple-300
+                border border-purple-200 dark:border-purple-800
+              ">
+                LL.B. &amp; Legal Scholar
+              </span>
+              <span class="
+                px-3 py-1 rounded-full text-xs font-semibold
+                bg-amber-100 dark:bg-amber-950/80
+                text-amber-800 dark:text-amber-300
+                border border-amber-200 dark:border-amber-800
+              ">
+                Attorney-at-Law Student
+              </span>
+            </div>
+
+            <!-- Detailed Script Bio -->
+            <div class="prose prose-slate dark:prose-invert max-w-none text-slate-600 dark:text-slate-300 leading-relaxed text-base space-y-4">
+              <p>
+                Hi, I’m <strong>Darsha Ranasinghe</strong>. I operate at the intersection of <strong>software engineering and law</strong>. Currently, I am pursuing a B.Sc. (Hons) in Information Technology and Management at the <strong>University of Moratuwa</strong>, while concurrently completing my LL.B. at the <strong>Open University of Sri Lanka</strong> and studying for my Attorney-at-Law qualification at <strong>Sri Lanka Law College</strong>.
+              </p>
+              <p>
+                My technical background spans full-stack web and cross-platform mobile development. I specialize in building scalable RESTful APIs, optimized database architectures, and reactive user interfaces using <strong>TypeScript, React, Next.js, Node.js, and Ballerina</strong>. Highlights of my recent work include architecting an <strong>Online Voting System</strong> associated with WSO2, developing a workshop management platform (<strong>MechTrack</strong>), and designing a mobile music streaming application (<strong>StreamBox</strong>).
+              </p>
+              <p>
+                On the legal front, my studies focus on statutory interpretation, constitutional law, and legal research. Applying strict logical frameworks from programming into legal analysis—and regulatory clarity into system architecture—allows me to build applications that are technically sound and compliance-aware.
+              </p>
+              <p>
+                When I’m away from the IDE and case reports, I spend my time playing rugby or making music with the Sri Lanka Law College band and the Classical Music Society at the University of Moratuwa.
+              </p>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex flex-wrap gap-4 pt-2">
+              <a
+                href="/contact"
+                class="
+                  inline-flex items-center gap-2 px-5 py-2.5 rounded-xl
+                  bg-indigo-600 dark:bg-indigo-500 text-white
+                  font-semibold text-sm
+                  hover:bg-indigo-700 dark:hover:bg-indigo-400
+                  active:scale-95 transition-all duration-200
+                  shadow-md shadow-indigo-500/30
+                "
+              >
+                Get in touch
+              </a>
+              <a
+                href="/portfolio"
+                class="
+                  inline-flex items-center gap-2 px-5 py-2.5 rounded-xl
+                  border border-slate-300 dark:border-slate-700
+                  text-slate-700 dark:text-slate-300 font-semibold text-sm
+                  hover:bg-slate-50 dark:hover:bg-slate-800
+                  active:scale-95 transition-all duration-200
+                "
+              >
+                View Projects
+              </a>
+            </div>
+          </div>
+
+          <!-- Right: Portrait Image -->
+          <div class="lg:col-span-5 flex justify-center lg:justify-end">
+            <div class="relative group">
+              <div class="
+                w-72 h-96 sm:w-80 sm:h-[440px]
+                rounded-3xl overflow-hidden
+                bg-gradient-to-br from-indigo-500 via-purple-500 to-sky-500
+                shadow-2xl shadow-indigo-500/20
+                ring-4 ring-white dark:ring-slate-900
+              ">
+                <img
+                  src="/darsha.jpg"
+                  alt="Darsha Ranasinghe at Sri Lanka Law College"
+                  class="w-full h-full object-cover object-center"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+
+              <!-- Institution plaque overlay -->
+              <div class="
+                absolute -bottom-4 -left-4 right-4
+                p-4 rounded-2xl
+                bg-white/95 dark:bg-slate-900/95 backdrop-blur-md
+                border border-slate-200 dark:border-slate-800
+                shadow-xl
+                flex items-center gap-3
+              ">
+                <span class="text-2xl">🏛️</span>
+                <div>
+                  <p class="text-xs font-bold text-slate-900 dark:text-slate-50">Sri Lanka Law College &amp; Moratuwa Uni</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Software Engineer &amp; Attorney Candidate</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         ACADEMIC QUALIFICATIONS
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <section
+      class="py-16 lg:py-20"
+      aria-labelledby="education-heading"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2
+          id="education-heading"
+          class="text-2xl font-extrabold text-slate-900 dark:text-slate-50 mb-8 tracking-tight"
+        >
+          Academic Qualifications
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {EDUCATION.map(({ degree, institution, status, badge }) => (
+            <div class="
+              p-6 rounded-2xl flex flex-col justify-between gap-4
+              bg-white dark:bg-slate-800
+              border border-slate-200 dark:border-slate-700
+              shadow-sm hover:border-indigo-300 dark:hover:border-indigo-600
+              transition-all duration-200
+            ">
+              <div>
+                <span class="
+                  inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider mb-3
+                  bg-indigo-50 dark:bg-indigo-950/60
+                  text-indigo-600 dark:text-indigo-400
+                ">
+                  {badge}
+                </span>
+                <h3 class="text-lg font-bold text-slate-900 dark:text-slate-50 leading-snug mb-1">
+                  {degree}
+                </h3>
+                <p class="text-sm font-medium text-slate-600 dark:text-slate-300">
+                  {institution}
+                </p>
+              </div>
+              <p class="text-xs text-indigo-600 dark:text-indigo-400 font-semibold flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700">
+                <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-ping"></span>
+                {status}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         SKILLS GRID (TECH & LEGAL)
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <section
+      class="py-16 lg:py-20 bg-slate-50/50 dark:bg-slate-900/30"
+      aria-labelledby="skills-heading"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2
+          id="skills-heading"
+          class="text-2xl font-extrabold text-slate-900 dark:text-slate-50 mb-8 tracking-tight"
+        >
+          Technical Architecture &amp; Legal Focus
+        </h2>
+
+        <!-- Tech Skills -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+          {TECH_SKILLS.map(({ category, items }) => (
+            <div class="
+              rounded-2xl p-5
+              bg-white dark:bg-slate-800
+              border border-slate-200 dark:border-slate-700
+              shadow-sm
+            ">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-4">
+                {category}
+              </h3>
+              <ul class="flex flex-col gap-2.5" role="list">
+                {items.map(item => (
+                  <li class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 font-medium">
+                    <span
+                      class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"
+                      aria-hidden="true"
+                    ></span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+
+        <!-- Legal Focus Cards -->
+        <h3 class="text-lg font-bold text-slate-900 dark:text-slate-50 mb-6">
+          Legal &amp; Compliance Spectrum
+        </h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {LEGAL_FOCUS.map(({ topic, desc }) => (
+            <div class="
+              p-5 rounded-2xl
+              bg-white dark:bg-slate-800
+              border border-slate-200 dark:border-slate-700
+              shadow-sm flex gap-4 items-start
+            ">
+              <span class="text-2xl shrink-0 mt-0.5">📜</span>
+              <div>
+                <h4 class="font-bold text-slate-900 dark:text-slate-50 text-base mb-1">{topic}</h4>
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════════
+         BEYOND THE IDE & CASE REPORTS (PASSIONS)
+         ═══════════════════════════════════════════════════════════════════════ -->
+    <section
+      class="py-16 lg:py-20"
+      aria-labelledby="passions-heading"
+    >
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2
+          id="passions-heading"
+          class="text-2xl font-extrabold text-slate-900 dark:text-slate-50 mb-3 tracking-tight"
+        >
+          Beyond the IDE &amp; Case Reports
+        </h2>
+        <p class="text-slate-500 dark:text-slate-400 mb-8 max-w-xl">
+          When taking a break from code and statutes, I recharge through sports and music performance.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {EXTRACURRICULARS.map(({ emoji, title, desc }) => (
+            <div class="
+              flex flex-col gap-3 p-6 rounded-2xl
+              bg-white dark:bg-slate-800
+              border border-slate-200 dark:border-slate-700
+              shadow-sm
+              hover:border-indigo-300 dark:hover:border-indigo-600
+              transition-all duration-200
+            ">
+              <span class="text-3xl" aria-hidden="true">{emoji}</span>
+              <h3 class="font-bold text-slate-900 dark:text-slate-50 text-lg">{title}</h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <Footer />
+</BaseLayout>

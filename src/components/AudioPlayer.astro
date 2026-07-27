@@ -1,0 +1,259 @@
+---
+/**
+ * src/components/AudioPlayer.astro
+ *
+ * A custom-skinned HTML5 audio player.
+ *
+ * Features:
+ *  • Play / Pause toggle with animated icon swap.
+ *  • Scrubable progress bar (click and drag).
+ *  • Current-time / duration readout.
+ *  • Mute / un-mute volume toggle.
+ *  • Fully keyboard accessible (all controls are real <button> or <input range>).
+ *  • Displays a loading / buffering indicator.
+ *  • Styled exclusively with Tailwind classes; no external CSS required.
+ *
+ * Props:
+ *  • src   – audio file URL (required).
+ *  • title – optional track label shown above the controls.
+ */
+
+interface Props {
+  src:    string;
+  title?: string;
+}
+
+const { src, title = '' } = Astro.props;
+
+// Unique ID so multiple players on a page don't share DOM refs.
+const uid = `audio-player-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<div
+  id={uid}
+  class="
+    w-full rounded-2xl
+    bg-white dark:bg-slate-800
+    border border-slate-200 dark:border-slate-700
+    shadow-sm
+    p-4 flex flex-col gap-3
+  "
+  role="region"
+  aria-label={title ? `Audio player: ${title}` : 'Audio player'}
+>
+  <!-- Hidden native audio element -->
+  <audio id={`${uid}-audio`} src={src} preload="metadata" class="sr-only" aria-hidden="true"></audio>
+
+  <!-- Track label -->
+  {title && (
+    <p class="text-sm font-medium text-slate-700 dark:text-slate-300 truncate" aria-hidden="true">
+      {title}
+    </p>
+  )}
+
+  <!-- Progress row -->
+  <div class="flex items-center gap-3">
+    <!-- Current time -->
+    <span
+      id={`${uid}-current`}
+      class="text-xs tabular-nums text-slate-500 dark:text-slate-400 w-10 text-right shrink-0"
+      aria-label="Current time"
+      aria-live="off"
+    >0:00</span>
+
+    <!-- Progress / seek bar -->
+    <div class="relative flex-1 h-2 group">
+      <!-- Track background -->
+      <div class="absolute inset-0 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+        <!-- Buffered indicator -->
+        <div
+          id={`${uid}-buffered`}
+          class="h-full bg-slate-300 dark:bg-slate-600 transition-[width] duration-300"
+          style="width:0%"
+          aria-hidden="true"
+        ></div>
+        <!-- Play progress -->
+        <div
+          id={`${uid}-progress`}
+          class="absolute top-0 left-0 h-full bg-indigo-500 dark:bg-indigo-400 transition-[width] duration-100"
+          style="width:0%"
+          aria-hidden="true"
+        ></div>
+      </div>
+      <!-- Native range input layered on top for interactivity -->
+      <input
+        id={`${uid}-seek`}
+        type="range"
+        min="0"
+        max="100"
+        value="0"
+        step="0.1"
+        class="
+          absolute inset-0 w-full opacity-0 cursor-pointer
+          focus-visible:opacity-100
+        "
+        aria-label="Seek audio position"
+      />
+    </div>
+
+    <!-- Duration -->
+    <span
+      id={`${uid}-duration`}
+      class="text-xs tabular-nums text-slate-500 dark:text-slate-400 w-10 shrink-0"
+      aria-label="Total duration"
+    >0:00</span>
+  </div>
+
+  <!-- Controls row -->
+  <div class="flex items-center justify-between gap-2">
+
+    <!-- Play / Pause -->
+    <button
+      id={`${uid}-play`}
+      type="button"
+      aria-label="Play"
+      class="
+        flex items-center justify-center
+        w-10 h-10 rounded-full
+        bg-indigo-600 dark:bg-indigo-500
+        text-white
+        hover:bg-indigo-700 dark:hover:bg-indigo-400
+        active:scale-95
+        transition-all duration-150
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+        shadow-md
+      "
+    >
+      <!-- Play icon -->
+      <svg id={`${uid}-icon-play`} xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+        viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <polygon points="5 3 19 12 5 21 5 3"/>
+      </svg>
+      <!-- Pause icon (hidden) -->
+      <svg id={`${uid}-icon-pause`} xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+        viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" class="hidden">
+        <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+      </svg>
+      <!-- Spinner (loading) -->
+      <svg id={`${uid}-icon-load`} xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+        class="animate-spin hidden">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+      </svg>
+    </button>
+
+    <!-- Volume / mute -->
+    <button
+      id={`${uid}-mute`}
+      type="button"
+      aria-label="Mute"
+      class="
+        flex items-center justify-center
+        w-8 h-8 rounded-lg
+        text-slate-500 dark:text-slate-400
+        hover:text-slate-900 dark:hover:text-slate-50
+        hover:bg-slate-100 dark:hover:bg-slate-700
+        transition-colors duration-200
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500
+      "
+    >
+      <!-- Volume icon -->
+      <svg id={`${uid}-icon-vol`} xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+      <!-- Muted icon (hidden) -->
+      <svg id={`${uid}-icon-mute`} xmlns="http://www.w3.org/2000/svg" width="16" height="16"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="hidden">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <line x1="23" y1="9" x2="17" y2="15"/>
+        <line x1="17" y1="9" x2="23" y2="15"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script define:vars={{ uid }}>
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+  const root      = document.getElementById(uid);
+  const audio     = document.getElementById(`${uid}-audio`);
+  const playBtn   = document.getElementById(`${uid}-play`);
+  const muteBtn   = document.getElementById(`${uid}-mute`);
+  const seek      = document.getElementById(`${uid}-seek`);
+  const progress  = document.getElementById(`${uid}-progress`);
+  const buffered  = document.getElementById(`${uid}-buffered`);
+  const curEl     = document.getElementById(`${uid}-current`);
+  const durEl     = document.getElementById(`${uid}-duration`);
+
+  const iconPlay  = document.getElementById(`${uid}-icon-play`);
+  const iconPause = document.getElementById(`${uid}-icon-pause`);
+  const iconLoad  = document.getElementById(`${uid}-icon-load`);
+  const iconVol   = document.getElementById(`${uid}-icon-vol`);
+  const iconMute  = document.getElementById(`${uid}-icon-mute`);
+
+  // ── Format helpers ────────────────────────────────────────────────────────
+  function fmt(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60).toString().padStart(2, '0');
+    return `${m}:${sec}`;
+  }
+
+  // ── State helpers ─────────────────────────────────────────────────────────
+  function showPlayIcon()  { iconPlay.classList.remove('hidden'); iconPause.classList.add('hidden'); iconLoad.classList.add('hidden'); }
+  function showPauseIcon() { iconPlay.classList.add('hidden'); iconPause.classList.remove('hidden'); iconLoad.classList.add('hidden'); }
+  function showLoadIcon()  { iconPlay.classList.add('hidden'); iconPause.classList.add('hidden'); iconLoad.classList.remove('hidden'); }
+
+  // ── Audio events ──────────────────────────────────────────────────────────
+  audio.addEventListener('loadedmetadata', () => {
+    durEl.textContent = fmt(audio.duration);
+    seek.max = String(audio.duration);
+  });
+
+  audio.addEventListener('timeupdate', () => {
+    const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+    progress.style.width = `${pct}%`;
+    seek.value = String(audio.currentTime);
+    curEl.textContent = fmt(audio.currentTime);
+  });
+
+  audio.addEventListener('progress', () => {
+    if (audio.duration && audio.buffered.length) {
+      const end = audio.buffered.end(audio.buffered.length - 1);
+      buffered.style.width = `${(end / audio.duration) * 100}%`;
+    }
+  });
+
+  audio.addEventListener('waiting',  showLoadIcon);
+  audio.addEventListener('canplay',  () => audio.paused ? showPlayIcon() : showPauseIcon());
+  audio.addEventListener('play',     showPauseIcon);
+  audio.addEventListener('pause',    showPlayIcon);
+  audio.addEventListener('ended',    () => { showPlayIcon(); playBtn.setAttribute('aria-label', 'Play'); });
+
+  // ── Controls ──────────────────────────────────────────────────────────────
+  playBtn.addEventListener('click', async () => {
+    if (audio.paused) {
+      showLoadIcon();
+      try { await audio.play(); } catch { showPlayIcon(); }
+      playBtn.setAttribute('aria-label', 'Pause');
+    } else {
+      audio.pause();
+      playBtn.setAttribute('aria-label', 'Play');
+    }
+  });
+
+  seek.addEventListener('input', () => {
+    audio.currentTime = Number(seek.value);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    iconVol.classList.toggle('hidden', audio.muted);
+    iconMute.classList.toggle('hidden', !audio.muted);
+    muteBtn.setAttribute('aria-label', audio.muted ? 'Un-mute' : 'Mute');
+  });
+</script>

@@ -1,0 +1,120 @@
+---
+/**
+ * src/components/ThemeToggle.astro
+ *
+ * Accessible sun / moon toggle button.
+ *
+ * • Reads the current theme from <html class="dark|">.
+ * • On click, delegates to window.__setTheme() (injected by BaseLayout.astro)
+ *   so theme-setting logic lives in exactly one place.
+ * • Dispatches a custom "theme-change" event so any other island that cares
+ *   (e.g. analytics, charts) can react without polling.
+ * • Both icons are always in the DOM; CSS hides the inactive one.
+ *   This avoids a layout shift on hydration.
+ */
+---
+
+<button
+  id="theme-toggle"
+  type="button"
+  aria-label="Toggle dark / light mode"
+  aria-live="polite"
+  class="
+    relative flex items-center justify-center
+    w-9 h-9 rounded-lg
+    text-slate-500 hover:text-slate-900
+    dark:text-slate-400 dark:hover:text-slate-50
+    hover:bg-slate-100 dark:hover:bg-slate-800
+    focus-visible:outline focus-visible:outline-2
+    focus-visible:outline-offset-2 focus-visible:outline-indigo-500
+    transition-colors duration-200
+  "
+>
+  <!-- Sun icon — shown in dark mode (clicking will switch to light) -->
+  <svg
+    id="icon-sun"
+    xmlns="http://www.w3.org/2000/svg"
+    width="20" height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    class="
+      absolute
+      opacity-0 scale-75 rotate-90
+      dark:opacity-100 dark:scale-100 dark:rotate-0
+      transition-all duration-300
+    "
+  >
+    <circle cx="12" cy="12" r="4"/>
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+  </svg>
+
+  <!-- Moon icon — shown in light mode (clicking will switch to dark) -->
+  <svg
+    id="icon-moon"
+    xmlns="http://www.w3.org/2000/svg"
+    width="20" height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    class="
+      absolute
+      opacity-100 scale-100 rotate-0
+      dark:opacity-0 dark:scale-75 dark:rotate-90
+      transition-all duration-300
+    "
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+  </svg>
+</button>
+
+<script>
+  const btn = document.getElementById('theme-toggle') as HTMLButtonElement;
+
+  function applyTheme(theme: 'dark' | 'light') {
+    // Delegate to the global helper injected by BaseLayout.astro.
+    if (typeof window.__setTheme === 'function') {
+      window.__setTheme(theme);
+    }
+
+    // Update ARIA label to reflect the NEW state (what will happen next click).
+    btn.setAttribute(
+      'aria-label',
+      theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+    );
+
+    // Notify any other islands / analytics.
+    window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme } }));
+  }
+
+  btn.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.contains('dark');
+    applyTheme(isDark ? 'light' : 'dark');
+  });
+
+  // Set correct initial label without waiting for a click.
+  (function initLabel() {
+    const isDark = document.documentElement.classList.contains('dark');
+    btn.setAttribute(
+      'aria-label',
+      isDark ? 'Switch to light mode' : 'Switch to dark mode'
+    );
+  })();
+</script>
+
+<!-- TypeScript ambient declaration so the compiler knows about the global helper. -->
+<script>
+  declare global {
+    interface Window {
+      __setTheme?: (theme: 'dark' | 'light') => void;
+    }
+  }
+</script>

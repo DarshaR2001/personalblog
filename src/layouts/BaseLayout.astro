@@ -5,175 +5,82 @@
  * The universal page wrapper for the Personal Hub.
  *
  * Responsibilities:
- *  1. Document head — charset, viewport, SEO meta, font preloads, global CSS.
- *  2. FOUC prevention — a synchronous inline <script> that reads the user's
- *     saved theme from localStorage (or falls back to OS prefers-color-scheme)
- *     and mutates <html class> BEFORE the browser paints a single pixel.
- *  3. Layout shell — a full-height flex column with smooth colour transitions
- *     baked into the outermost wrapper so every child element inherits them.
- *  4. Slot — the content injection point for individual pages.
+ *  1. Document head — delegated entirely to SeoHead.astro for a single
+ *     source of truth on all meta, OG tags, fonts, and FOUC prevention.
+ *  2. Layout shell — full-height flex column with smooth colour transitions.
+ *  3. Slot — the content injection point for individual pages.
+ *  4. System theme-change listener — keeps the site in sync when the user
+ *     toggles OS dark mode while the tab is open.
+ *
+ * Props mirror SeoHead.astro so layouts/pages only need to import this one file.
  */
 
+import SeoHead from '../components/SeoHead.astro';
 import '../styles/global.css';
 
-// Props accepted by this layout
 interface Props {
   /** Page-specific <title> text. Appended to the site name. */
   title?: string;
-  /** Page-specific meta description for SEO. */
+  /** Page-specific meta description. Falls back to global default. */
   description?: string;
-  /** Absolute URL of the Open Graph image (optional). */
+  /** Absolute path or URL to Open Graph / Twitter Card image. */
   ogImage?: string;
+  /** OG type: "website" (default) | "article" (blog posts). */
+  ogType?: 'website' | 'article';
+  /** Publication date forwarded for article OG and JSON-LD. */
+  pubDate?: Date;
+  /** Set true on draft pages to emit noindex,nofollow. */
+  noindex?: boolean;
+  /** Comma-separated keyword string for <meta name="keywords">. */
+  keywords?: string;
+  /** Author name; defaults to the global constant inside SeoHead. */
+  author?: string;
 }
 
 const {
-  title       = 'Home',
-  description = 'A personal hub for writing, projects, and ideas.',
-  ogImage     = '/og-default.png',
+  title,
+  description,
+  ogImage,
+  ogType,
+  pubDate,
+  noindex,
+  keywords,
+  author,
 } = Astro.props;
-
-const siteName   = 'Personal Hub';
-const fullTitle  = title === siteName ? siteName : `${title} · ${siteName}`;
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://example.com').href;
 ---
 
 <!doctype html>
 <html lang="en" class="">
   <!--
     NOTE: The <html> element is intentionally rendered without a hard-coded
-    "dark" or "light" class. The inline script below adds the correct class
-    synchronously, before any CSS or body content is processed, which is the
-    canonical technique to eliminate Flash of Unstyled Content (FOUC).
+    "dark" or "light" class. SeoHead.astro contains the synchronous inline
+    script that adds the correct class BEFORE the browser paints, which is
+    the canonical technique to eliminate Flash of Unstyled Content (FOUC).
   -->
   <head>
-    <!-- =====================================================================
-         1. CHARACTER ENCODING — must be first to prevent mojibake
-         ===================================================================== -->
-    <meta charset="UTF-8" />
-
-    <!-- =====================================================================
-         2. FOUC PREVENTION SCRIPT
-         This script MUST come before any <link rel="stylesheet"> or visible
-         DOM. It runs synchronously during HTML parsing (no defer / async),
-         so the browser applies the correct class before the first paint.
-         ===================================================================== -->
-    <script is:inline>
-      (function () {
-        /**
-         * Resolves the theme to apply:
-         *  1. localStorage key "theme" if it is "dark" or "light".
-         *  2. OS/browser prefers-color-scheme media query.
-         *  3. Default: light.
-         */
-        function resolveTheme() {
-          try {
-            var stored = localStorage.getItem('theme');
-            if (stored === 'dark' || stored === 'light') {
-              return stored;
-            }
-          } catch (_) {
-            // localStorage may be unavailable (private browsing, security policy).
-          }
-
-          if (
-            window.matchMedia &&
-            window.matchMedia('(prefers-color-scheme: dark)').matches
-          ) {
-            return 'dark';
-          }
-
-          return 'light';
-        }
-
-        var theme = resolveTheme();
-
-        // Mutate <html> class list directly — no reflow, no flash.
-        if (theme === 'dark') {
-          document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
-        }
-
-        // Expose a global helper so ThemeToggle.astro can call it without
-        // duplicating resolution logic.
-        window.__setTheme = function (newTheme) {
-          if (newTheme !== 'dark' && newTheme !== 'light') return;
-          try {
-            localStorage.setItem('theme', newTheme);
-          } catch (_) {}
-          if (newTheme === 'dark') {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        };
-      })();
-    </script>
-
-    <!-- =====================================================================
-         3. VIEWPORT & RENDERING HINTS
-         ===================================================================== -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
-
-    <!-- Astro injects its generator tag here (useful for debugging). -->
-    <meta name="generator" content={Astro.generator} />
-
-    <!-- =====================================================================
-         4. SEO META TAGS
-         ===================================================================== -->
-    <title>{fullTitle}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonicalUrl} />
-
-    <!-- Open Graph (Facebook, LinkedIn, Slack previews) -->
-    <meta property="og:type"        content="website" />
-    <meta property="og:url"         content={canonicalUrl} />
-    <meta property="og:title"       content={fullTitle} />
-    <meta property="og:description" content={description} />
-    <meta property="og:image"       content={ogImage} />
-    <meta property="og:site_name"   content={siteName} />
-
-    <!-- Twitter / X Card -->
-    <meta name="twitter:card"        content="summary_large_image" />
-    <meta name="twitter:title"       content={fullTitle} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image"       content={ogImage} />
-
-    <!-- =====================================================================
-         5. FAVICON
-         ===================================================================== -->
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png"     href="/favicon.png" sizes="32x32" />
-    <link rel="apple-touch-icon"          href="/apple-touch-icon.png" />
-
-    <!-- =====================================================================
-         6. FONT PRELOAD
-         Preconnect shaves ~100 ms off Google Fonts requests on first load.
-         ===================================================================== -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    <SeoHead
+      title={title}
+      description={description}
+      ogImage={ogImage}
+      ogType={ogType}
+      pubDate={pubDate}
+      noindex={noindex}
+      keywords={keywords}
+      author={author}
     />
 
-    <!-- =====================================================================
-         7. SLOT: per-page <head> injections (extra meta, schema.org JSON-LD…)
-         ===================================================================== -->
+    <!-- Per-page extra <head> content (schema.org, extra meta, etc.) -->
     <slot name="head" />
   </head>
 
-  <!-- ==========================================================================
-       BODY
-       • min-h-svh: fills the small viewport (avoids gap on mobile browsers)
-       • flex flex-col: stacks header / main / footer vertically
-       • transition-theme: the custom utility from global.css that transitions
-         background-color, color, and border-color over 300 ms so the
-         dark↔light switch is visually smooth rather than jarring.
-       • bg-slate-50 / dark:bg-slate-950: Tailwind's built-in palette values
-         that align with the CSS variables defined in global.css.
-       ========================================================================== -->
+  <!--
+    BODY
+    • min-h-svh   : fills the small viewport (avoids gap on mobile browsers)
+    • flex flex-col : stacks header / main / footer vertically
+    • transition-theme : custom utility from global.css that transitions
+      background-color, color, and border-color over 300ms so the
+      dark↔light switch is visually smooth rather than jarring.
+  -->
   <body
     class="
       min-h-svh flex flex-col
@@ -183,29 +90,36 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://example.
       antialiased
     "
   >
-    <!-- ======================================================================
-         MAIN CONTENT SLOT
-         Individual pages render their content here.
-         Use <slot name="header" /> / <slot name="footer" /> overrides in
-         pages that need a completely custom chrome.
-         ====================================================================== -->
+    <!-- Skip-to-content link for keyboard / screen-reader users -->
+    <a
+      href="#main-content"
+      class="
+        sr-only focus:not-sr-only
+        fixed top-4 left-4 z-[9999]
+        px-4 py-2 rounded-lg
+        bg-indigo-600 text-white text-sm font-semibold
+        focus:outline-none focus:ring-2 focus:ring-white
+        shadow-lg
+      "
+    >
+      Skip to main content
+    </a>
+
+    <!-- Main content injection point -->
     <slot />
 
-    <!-- ======================================================================
-         INLINE SCRIPT: system theme-change listener
-         Keeps the site in sync when the user toggles OS dark mode while the
-         tab is open — but only if they haven't saved an explicit preference.
-         ====================================================================== -->
+    <!--
+      INLINE SCRIPT: system theme-change listener
+      Keeps the site in sync when the user toggles OS dark mode while the
+      tab is open — but only if they haven't saved an explicit preference.
+    -->
     <script is:inline>
       (function () {
         var mq = window.matchMedia('(prefers-color-scheme: dark)');
-
         mq.addEventListener('change', function (e) {
-          // Only follow the OS change when no explicit user preference exists.
           try {
             if (localStorage.getItem('theme')) return;
           } catch (_) {}
-
           if (e.matches) {
             document.documentElement.classList.add('dark');
           } else {

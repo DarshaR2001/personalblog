@@ -1,0 +1,227 @@
+---
+/**
+ * src/components/SeoHead.astro
+ *
+ * Reusable, fully-dynamic SEO <head> component.
+ *
+ * Responsibilities:
+ *  • <title> construction with consistent "Page · Site" pattern.
+ *  • <meta name="description"> with safe fallback to global default.
+ *  • Canonical URL derived from the current page pathname + site base.
+ *  • Open Graph tags (type, url, title, description, image, site_name).
+ *  • Twitter Card tags (card type, title, description, image).
+ *  • <meta name="robots"> respecting draft/noindex flags.
+ *  • JSON-LD WebPage structured data (for Google rich results).
+ *  • Google Fonts preconnect + stylesheet <link>.
+ *  • Favicon references.
+ *  • Per-page <head> injection slot for schema.org, extra meta, etc.
+ *
+ * Usage in a layout or page:
+ *
+ *   import SeoHead from '../components/SeoHead.astro';
+ *
+ *   <SeoHead
+ *     title="My Post Title"
+ *     description="Short summary of this page."
+ *     ogImage="/images/blog/my-post-og.webp"
+ *     noindex={post.data.draft}
+ *   />
+ *
+ * All props are optional and fall back to site-wide defaults.
+ */
+
+interface Props {
+  /** Page-specific title. Appended to site name: "Title · Personal Hub". */
+  title?: string;
+  /** Page-level description for <meta> and Open Graph. */
+  description?: string;
+  /** Absolute path or full URL to Open Graph image. Defaults to /og-default.png. */
+  ogImage?: string;
+  /** Open Graph type. Defaults to "website"; use "article" for blog posts. */
+  ogType?: 'website' | 'article';
+  /** Published date for article OG type. */
+  pubDate?: Date;
+  /** When true, adds <meta name="robots" content="noindex,nofollow">. */
+  noindex?: boolean;
+  /** Comma-separated keywords for <meta name="keywords"> (optional, minor SEO value). */
+  keywords?: string;
+  /** Author name for the <meta name="author"> tag and article JSON-LD. */
+  author?: string;
+}
+
+// ── Site-wide defaults ────────────────────────────────────────────────────────
+const SITE_NAME        = 'Personal Hub';
+const SITE_URL         = Astro.site?.href.replace(/\/$/, '') ?? 'https://example.com';
+const DEFAULT_TITLE    = 'Personal Hub — Writing, Projects, Ideas';
+const DEFAULT_DESC     = 'A personal hub for writing, projects, and ideas by a developer who cares about craft and clarity.';
+const DEFAULT_OG_IMAGE = '/og-default.png';
+const DEFAULT_AUTHOR   = 'Darsha Ranasinghe';
+const TWITTER_HANDLE   = '@yourusername';
+
+// ── Prop destructuring ────────────────────────────────────────────────────────
+const {
+  title       = '',
+  description = DEFAULT_DESC,
+  ogImage     = DEFAULT_OG_IMAGE,
+  ogType      = 'website',
+  pubDate,
+  noindex     = false,
+  keywords    = '',
+  author      = DEFAULT_AUTHOR,
+} = Astro.props;
+
+// ── Derived values ─────────────────────────────────────────────────────────────
+const pageTitle    = title ? `${title} · ${SITE_NAME}` : DEFAULT_TITLE;
+const canonicalUrl = new URL(Astro.url.pathname, SITE_URL).href;
+
+// Resolve OG image to an absolute URL so social crawlers can fetch it.
+const ogImageUrl = ogImage.startsWith('http')
+  ? ogImage
+  : `${SITE_URL}${ogImage.startsWith('/') ? '' : '/'}${ogImage}`;
+
+// JSON-LD structured data
+const jsonLd = {
+  '@context':   'https://schema.org',
+  '@type':      ogType === 'article' ? 'Article' : 'WebPage',
+  name:         pageTitle,
+  description,
+  url:          canonicalUrl,
+  image:        ogImageUrl,
+  author: {
+    '@type': 'Person',
+    name:    author,
+  },
+  ...(pubDate && { datePublished: pubDate.toISOString() }),
+  publisher: {
+    '@type': 'Person',
+    name:    author,
+    url:     SITE_URL,
+  },
+};
+---
+
+<!-- =========================================================================
+     CHARACTER ENCODING — must remain before everything else.
+     ========================================================================= -->
+<meta charset="UTF-8" />
+
+<!-- =========================================================================
+     FOUC PREVENTION
+     Synchronous inline script — reads localStorage.theme and sets
+     document.documentElement.class BEFORE the browser paints.
+     ========================================================================= -->
+<script is:inline>
+  (function () {
+    function resolveTheme() {
+      try {
+        var stored = localStorage.getItem('theme');
+        if (stored === 'dark' || stored === 'light') return stored;
+      } catch (_) {}
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        return 'dark';
+      }
+      return 'light';
+    }
+
+    var theme = resolveTheme();
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+
+    window.__setTheme = function (newTheme) {
+      if (newTheme !== 'dark' && newTheme !== 'light') return;
+      try { localStorage.setItem('theme', newTheme); } catch (_) {}
+      if (newTheme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    };
+  })();
+</script>
+
+<!-- =========================================================================
+     VIEWPORT & RENDERING
+     ========================================================================= -->
+<meta name="viewport"      content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme"  content="light dark" />
+<meta name="generator"     content={Astro.generator} />
+
+<!-- =========================================================================
+     ROBOTS
+     ========================================================================= -->
+{noindex
+  ? <meta name="robots" content="noindex,nofollow" />
+  : <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
+}
+
+<!-- =========================================================================
+     CORE SEO META
+     ========================================================================= -->
+<title>{pageTitle}</title>
+<meta name="description"  content={description} />
+<link rel="canonical"     href={canonicalUrl} />
+{keywords && <meta name="keywords" content={keywords} />}
+<meta name="author"       content={author} />
+
+<!-- =========================================================================
+     OPEN GRAPH
+     ========================================================================= -->
+<meta property="og:type"        content={ogType} />
+<meta property="og:url"         content={canonicalUrl} />
+<meta property="og:title"       content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:image"       content={ogImageUrl} />
+<meta property="og:image:alt"   content={pageTitle} />
+<meta property="og:site_name"   content={SITE_NAME} />
+<meta property="og:locale"      content="en_US" />
+
+{ogType === 'article' && pubDate && (
+  <meta property="article:published_time" content={pubDate.toISOString()} />
+)}
+{ogType === 'article' && (
+  <meta property="article:author" content={author} />
+)}
+
+<!-- =========================================================================
+     TWITTER / X CARD
+     ========================================================================= -->
+<meta name="twitter:card"        content="summary_large_image" />
+<meta name="twitter:site"        content={TWITTER_HANDLE} />
+<meta name="twitter:creator"     content={TWITTER_HANDLE} />
+<meta name="twitter:title"       content={pageTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image"       content={ogImageUrl} />
+<meta name="twitter:image:alt"   content={pageTitle} />
+
+<!-- =========================================================================
+     FAVICON
+     ========================================================================= -->
+<link rel="icon"             type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon"             type="image/png"     href="/favicon.png" sizes="32x32" />
+<link rel="apple-touch-icon"                      href="/apple-touch-icon.png" />
+
+<!-- =========================================================================
+     GOOGLE FONTS — Inter (body) + JetBrains Mono (code)
+     preconnect shaves ~100ms off first-load font negotiation.
+     ========================================================================= -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+
+<!-- =========================================================================
+     JSON-LD STRUCTURED DATA
+     ========================================================================= -->
+<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+<!-- =========================================================================
+     PER-PAGE HEAD INJECTION SLOT
+     Pages can inject extra <meta>, additional JSON-LD, etc. via:
+       <Fragment slot="head"> ... </Fragment>
+     ========================================================================= -->
+<slot name="head" />

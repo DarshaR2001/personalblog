@@ -1,0 +1,190 @@
+---
+/**
+ * src/components/PronunciationWidget.astro
+ *
+ * Lazy-loads and plays a short pronunciation audio clip on demand.
+ *
+ * UX design:
+ *  • The <audio> element is NOT in the DOM on load — it is created only when
+ *    the user first interacts, preserving bandwidth.
+ *  • Keyboard accessible: triggers on Enter / Space (native button behaviour).
+ *  • Three visual states: idle → loading → playing/done.
+ *  • Correct ARIA attributes throughout each state transition.
+ *
+ * Props:
+ *  • audioSrc  – path / URL to the pronunciation file (default: /audio/pronunciation.mp3)
+ *  • name      – the word / name being pronounced (used in aria-label)
+ */
+
+interface Props {
+  audioSrc?: string;
+  name?:     string;
+}
+
+const {
+  audioSrc = '/audio/pronunciation.mp3',
+  name     = 'Darsha Ranasinghe',
+} = Astro.props;
+---
+
+<div class="inline-flex items-center gap-3 group" id="pronunciation-widget">
+
+  <!-- Trigger button -->
+  <button
+    id="pronunciation-btn"
+    type="button"
+    data-src={audioSrc}
+    aria-label={`Hear how to pronounce ${name}`}
+    class="
+      inline-flex items-center gap-2
+      px-4 py-2 rounded-full text-sm font-medium
+      border border-indigo-300 dark:border-indigo-700
+      text-indigo-700 dark:text-indigo-300
+      bg-indigo-50/60 dark:bg-indigo-950/40
+      hover:bg-indigo-100 dark:hover:bg-indigo-900/60
+      active:scale-95
+      transition-all duration-200
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500
+      cursor-pointer select-none
+    "
+  >
+    <!-- Speaker icon (idle) -->
+    <span id="pron-icon-idle" aria-hidden="true">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+    </span>
+
+    <!-- Spinner (loading) — hidden by default -->
+    <span id="pron-icon-loading" aria-hidden="true" class="hidden">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+        class="animate-spin">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+      </svg>
+    </span>
+
+    <!-- Playing wave icon — hidden by default -->
+    <span id="pron-icon-playing" aria-hidden="true" class="hidden">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+      </svg>
+    </span>
+
+    <!-- Label text -->
+    <span id="pron-label">Pronounce {name}</span>
+  </button>
+
+  <!-- Live region announces state changes to screen readers -->
+  <span
+    id="pron-live"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="sr-only"
+  ></span>
+</div>
+
+<script>
+  // ── DOM refs ──────────────────────────────────────────────────────────────
+  const btn         = document.getElementById('pronunciation-btn')  as HTMLButtonElement;
+  const iconIdle    = document.getElementById('pron-icon-idle')     as HTMLSpanElement;
+  const iconLoading = document.getElementById('pron-icon-loading')  as HTMLSpanElement;
+  const iconPlaying = document.getElementById('pron-icon-playing')  as HTMLSpanElement;
+  const label       = document.getElementById('pron-label')         as HTMLSpanElement;
+  const live        = document.getElementById('pron-live')          as HTMLSpanElement;
+
+  const src = btn.dataset.src ?? '/audio/pronunciation.mp3';
+
+  // Lazily-created Audio instance — null until first interaction.
+  let audio: HTMLAudioElement | null = null;
+  let isLoading = false;
+
+  // ── State helpers ─────────────────────────────────────────────────────────
+  function setIdle() {
+    iconIdle.classList.remove('hidden');
+    iconLoading.classList.add('hidden');
+    iconPlaying.classList.add('hidden');
+    btn.setAttribute('aria-label', btn.dataset.src ? `Hear pronunciation again` : btn.getAttribute('aria-label') ?? '');
+    btn.disabled = false;
+    isLoading = false;
+  }
+
+  function setLoading() {
+    iconIdle.classList.add('hidden');
+    iconLoading.classList.remove('hidden');
+    iconPlaying.classList.add('hidden');
+    label.textContent = 'Loading…';
+    btn.disabled = true;
+    isLoading = true;
+    live.textContent = 'Loading audio…';
+  }
+
+  function setPlaying() {
+    iconIdle.classList.add('hidden');
+    iconLoading.classList.add('hidden');
+    iconPlaying.classList.remove('hidden');
+    label.textContent = 'Playing…';
+    btn.disabled = false;
+    live.textContent = 'Playing pronunciation';
+  }
+
+  // ── Core logic ────────────────────────────────────────────────────────────
+  async function handlePlay() {
+    if (isLoading) return;
+
+    // First interaction: lazily create the Audio element.
+    if (!audio) {
+      setLoading();
+      audio = new Audio(src);
+      audio.preload = 'auto';
+
+      // Wait for enough data to play without stalling.
+      await new Promise<void>((resolve, reject) => {
+        audio!.addEventListener('canplaythrough', () => resolve(), { once: true });
+        audio!.addEventListener('error', () => reject(new Error('Audio load failed')), { once: true });
+        audio!.load();
+      }).catch(() => {
+        live.textContent = 'Failed to load audio.';
+        label.textContent = 'Failed';
+        btn.disabled = false;
+        isLoading = false;
+        return;
+      });
+
+      audio.addEventListener('ended', () => setIdle());
+      audio.addEventListener('pause', () => {
+        if (!audio?.ended) setIdle();
+      });
+    }
+
+    // If already playing, restart from beginning.
+    if (!audio.paused) {
+      audio.currentTime = 0;
+    } else {
+      setPlaying();
+      try {
+        await audio.play();
+      } catch {
+        live.textContent = 'Playback was blocked. Click again to play.';
+        setIdle();
+      }
+    }
+  }
+
+  btn.addEventListener('click', handlePlay);
+
+  // Optional: preload on first hover (saves ~100ms on click).
+  btn.addEventListener('mouseenter', () => {
+    if (!audio) {
+      audio = new Audio(src);
+      audio.preload = 'auto';
+      audio.addEventListener('ended', () => setIdle());
+    }
+  }, { once: true });
+</script>

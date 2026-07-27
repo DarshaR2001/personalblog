@@ -1,0 +1,32 @@
+{
+  "name": "personal-hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal website and blog built with Astro, Tailwind CSS, and TypeScript.",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "lint": "eslint src --ext .ts,.astro --report-unused-disable-directives",
+    "format": "prettier --write ."
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^3.1.2",
+    "@astrojs/tailwind": "^5.1.0",
+    "@tailwindcss/typography": "^0.5.13",
+    "astro": "^4.11.0",
+    "js-yaml": "^5.2.2",
+    "tailwindcss": "^3.4.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.9",
+    "prettier": "^3.3.2",
+    "prettier-plugin-astro": "^0.14.0",
+    "typescript": "^5.5.2"
+  },
+  "engines": {
+    "node": ">=18.14.1"
+  }
+}

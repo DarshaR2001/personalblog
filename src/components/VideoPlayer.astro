@@ -1,0 +1,94 @@
+---
+/**
+ * src/components/VideoPlayer.astro
+ *
+ * Accessible HTML5 video wrapper.
+ *
+ * Features:
+ *  • Accepts a local src, optional poster image, and optional caption track.
+ *  • Uses Tailwind's aspect-video utility for correct 16:9 ratio without JS.
+ *  • preload="metadata" — only loads the poster frame and duration on arrival.
+ *  • Native controls are used so keyboard / screen-reader / browser-level
+ *    playback controls all work out of the box.
+ *  • A light overlay gradient preserves text readability over the poster.
+ *  • Fully responsive: stretches to its container width.
+ *
+ * Props:
+ *  • src        – video file URL (required).
+ *  • poster     – optional poster image URL.
+ *  • caption    – optional WebVTT caption track URL.
+ *  • captionLang– BCP-47 language code for caption track (default: "en").
+ *  • title      – accessible title for the <video> (required for screen readers).
+ *  • rounded    – whether to apply rounded corners (default: true).
+ */
+
+interface Props {
+  src:          string;
+  poster?:      string;
+  caption?:     string;
+  captionLang?: string;
+  title:        string;
+  rounded?:     boolean;
+}
+
+const {
+  src,
+  poster,
+  caption,
+  captionLang = 'en',
+  title,
+  rounded     = true,
+} = Astro.props;
+---
+
+<figure
+  class={`
+    relative w-full aspect-video overflow-hidden
+    bg-slate-900
+    shadow-lg
+    ${rounded ? 'rounded-2xl' : ''}
+  `}
+  aria-label={title}
+>
+  <video
+    class="absolute inset-0 w-full h-full object-cover"
+    src={src}
+    poster={poster}
+    controls
+    preload="metadata"
+    playsinline
+    aria-label={title}
+    title={title}
+  >
+    <!-- Caption track — omitted from DOM if no caption src provided -->
+    {caption && (
+      <track
+        kind="captions"
+        src={caption}
+        srclang={captionLang}
+        label={captionLang === 'en' ? 'English captions' : `Captions (${captionLang})`}
+        default
+      />
+    )}
+
+    <!-- Fallback for very old browsers (extremely rare) -->
+    <p class="p-4 text-slate-300 text-sm">
+      Your browser doesn't support HTML5 video.
+      <a href={src} class="underline text-indigo-400 hover:text-indigo-300">Download the video</a>.
+    </p>
+  </video>
+
+  <!-- Optional: figcaption below the video -->
+  {title && (
+    <figcaption class="
+      mt-2 px-1
+      text-xs text-slate-500 dark:text-slate-400
+      text-center
+    ">
+      {title}
+    </figcaption>
+  )}
+</figure>
+
+<!-- No script needed — native controls handle all interactions.
+     If custom controls are required in future, add an Astro island here. -->

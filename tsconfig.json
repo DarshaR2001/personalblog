@@ -1,0 +1,58 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    // ── Target ────────────────────────────────────────────────────────────────
+    "target":  "ES2022",
+    "module":  "ESNext",
+    "moduleResolution": "bundler",
+
+    // ── Strict checks (inherited from astro/tsconfigs/strict, listed for clarity) ──
+    "strict":                       true,
+    "noImplicitAny":                true,
+    "strictNullChecks":             true,
+    "strictFunctionTypes":          true,
+    "noUncheckedIndexedAccess":     true,
+    "noImplicitOverride":           true,
+
+    // ── Extra safety ──────────────────────────────────────────────────────────
+    "forceConsistentCasingInFileNames": true,
+    "verbatimModuleSyntax":             true,
+
+    // ── Paths / resolution ────────────────────────────────────────────────────
+    "baseUrl": ".",
+    "paths": {
+      "@components/*": ["src/components/*"],
+      "@layouts/*":    ["src/layouts/*"],
+      "@pages/*":      ["src/pages/*"],
+      "@styles/*":     ["src/styles/*"],
+      "@content/*":    ["src/content/*"]
+    },
+
+    // ── JSX ───────────────────────────────────────────────────────────────────
+    // Astro handles JSX transform; 'preserve' lets @astrojs/check work correctly.
+    "jsx":        "preserve",
+    "jsxImportSource": "react",
+
+    // ── Allow importing JSON (e.g. package.json for version display) ──────────
+    "resolveJsonModule": true,
+
+    // ── Emit ─────────────────────────────────────────────────────────────────
+    // Astro's build pipeline handles emit; TypeScript is only used for type-checking.
+    "noEmit": true,
+
+    // ── Source maps for better debugging ─────────────────────────────────────
+    "sourceMap": true,
+
+    // ── Lib ───────────────────────────────────────────────────────────────────
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "src",
+    ".astro/types.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".astro"
+  ]
+}

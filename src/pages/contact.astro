@@ -1,0 +1,555 @@
+---
+/**
+ * src/pages/contact.astro
+ *
+ * Contact Page
+ *
+ * Features:
+ *  • Form fields: Name, Email, Subject (select), Message.
+ *  • Posts to Formspree endpoint (replace YOUR_FORM_ID).
+ *  • Native HTML5 validation attributes (required, minlength, type="email").
+ *  • Client-side AJAX submission — no full-page reload.
+ *  • Three UI states: idle → submitting → success | error.
+ *  • Accessible: ARIA live regions, error associations, focus management.
+ *  • Social/contact card strip alongside the form.
+ */
+
+import BaseLayout        from '../layouts/BaseLayout.astro';
+import Navbar            from '../components/Navbar.astro';
+import Footer            from '../components/Footer.astro';
+import NewsletterForm    from '../components/NewsletterForm.astro';
+
+// ── Replace with your actual Formspree form ID ────────────────────────────────
+const FORMSPREE_ID  = 'your_id';
+const FORMSPREE_URL = `https://formspree.io/f/${FORMSPREE_ID}`;
+
+const CONTACT_METHODS = [
+  {
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+             <rect width="20" height="16" x="2" y="4" rx="2"/>
+             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+           </svg>`,
+    label: 'Email',
+    value: 'you@example.com',
+    href:  'mailto:you@example.com',
+  },
+  {
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+             <path d="M12 .5C5.37.5 0 5.87 0 12.5c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12.5C24 5.87 18.63.5 12 .5z"/>
+           </svg>`,
+    label: 'GitHub',
+    value: '@yourusername',
+    href:  'https://github.com/yourusername',
+  },
+  {
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+             <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+           </svg>`,
+    label: 'LinkedIn',
+    value: 'linkedin.com/in/yourusername',
+    href:  'https://linkedin.com/in/yourusername',
+  },
+  {
+    icon: `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+           </svg>`,
+    label: 'Twitter / X',
+    value: '@yourusername',
+    href:  'https://twitter.com/yourusername',
+  },
+];
+
+const SUBJECT_OPTIONS = [
+  'Project inquiry',
+  'Job opportunity',
+  'Collaboration',
+  'Speaking / podcast',
+  'Just saying hello',
+  'Other',
+];
+---
+
+<BaseLayout
+  title="Contact"
+  description="Get in touch — whether you have a project inquiry, a job opportunity, or just want to say hello. I usually respond within 48 hours."
+>
+  <Navbar />
+
+  <main id="main-content" class="flex-1">
+
+    <!-- ── Page Header ───────────────────────────────────────────────────── -->
+    <header class="
+      py-16 lg:py-24
+      bg-gradient-to-b from-indigo-50/50 to-white
+      dark:from-indigo-950/20 dark:to-slate-950
+      border-b border-slate-200 dark:border-slate-800
+    ">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <p class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest mb-3">
+          Contact
+        </p>
+        <h1 class="
+          text-4xl sm:text-5xl lg:text-6xl
+          font-extrabold tracking-tight
+          text-slate-900 dark:text-slate-50
+        ">
+          Let's Talk
+        </h1>
+        <p class="mt-4 text-lg text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
+          Have a project in mind? Looking to hire? Want to collaborate? 
+          Drop me a message and I'll get back to you within 48 hours.
+        </p>
+      </div>
+    </header>
+
+    <!-- ── Two-column layout ─────────────────────────────────────────────── -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
+
+        <!-- ── Contact Form (left, wider) ────────────────────────────────── -->
+        <div class="lg:col-span-3">
+          <h2 class="text-xl font-bold text-slate-900 dark:text-slate-50 mb-6">
+            Send a message
+          </h2>
+
+          <!-- Form container -->
+          <div id="contact-form-wrapper">
+            <form
+              id="contact-form"
+              action={FORMSPREE_URL}
+              method="POST"
+              novalidate
+              class="flex flex-col gap-5"
+              aria-label="Contact form"
+            >
+              <!-- Name + Email row -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                <!-- Name -->
+                <div class="flex flex-col gap-1.5">
+                  <label
+                    for="contact-name"
+                    class="text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Full name <span class="text-rose-500" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    required
+                    minlength="2"
+                    maxlength="100"
+                    autocomplete="name"
+                    placeholder="Jane Smith"
+                    class="
+                      px-4 py-3 rounded-xl text-sm
+                      bg-white dark:bg-slate-800
+                      border border-slate-300 dark:border-slate-600
+                      text-slate-900 dark:text-slate-50
+                      placeholder:text-slate-400 dark:placeholder:text-slate-500
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+                      transition-shadow duration-200
+                    "
+                    aria-required="true"
+                    aria-describedby="name-error"
+                  />
+                  <span
+                    id="name-error"
+                    class="text-xs text-rose-500 hidden"
+                    role="alert"
+                  >Please enter your full name (at least 2 characters).</span>
+                </div>
+
+                <!-- Email -->
+                <div class="flex flex-col gap-1.5">
+                  <label
+                    for="contact-email"
+                    class="text-sm font-medium text-slate-700 dark:text-slate-300"
+                  >
+                    Email address <span class="text-rose-500" aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    required
+                    autocomplete="email"
+                    placeholder="jane@example.com"
+                    class="
+                      px-4 py-3 rounded-xl text-sm
+                      bg-white dark:bg-slate-800
+                      border border-slate-300 dark:border-slate-600
+                      text-slate-900 dark:text-slate-50
+                      placeholder:text-slate-400 dark:placeholder:text-slate-500
+                      focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+                      transition-shadow duration-200
+                    "
+                    aria-required="true"
+                    aria-describedby="email-error"
+                  />
+                  <span
+                    id="email-error"
+                    class="text-xs text-rose-500 hidden"
+                    role="alert"
+                  >Please enter a valid email address.</span>
+                </div>
+              </div>
+
+              <!-- Subject -->
+              <div class="flex flex-col gap-1.5">
+                <label
+                  for="contact-subject"
+                  class="text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Subject <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <select
+                  id="contact-subject"
+                  name="subject"
+                  required
+                  class="
+                    px-4 py-3 rounded-xl text-sm
+                    bg-white dark:bg-slate-800
+                    border border-slate-300 dark:border-slate-600
+                    text-slate-900 dark:text-slate-50
+                    focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+                    transition-shadow duration-200
+                    cursor-pointer
+                    appearance-none
+                  "
+                  aria-required="true"
+                  aria-describedby="subject-error"
+                >
+                  <option value="" disabled selected>Select a topic…</option>
+                  {SUBJECT_OPTIONS.map(opt => (
+                    <option value={opt}>{opt}</option>
+                  ))}
+                </select>
+                <span
+                  id="subject-error"
+                  class="text-xs text-rose-500 hidden"
+                  role="alert"
+                >Please select a subject.</span>
+              </div>
+
+              <!-- Message -->
+              <div class="flex flex-col gap-1.5">
+                <label
+                  for="contact-message"
+                  class="text-sm font-medium text-slate-700 dark:text-slate-300"
+                >
+                  Message <span class="text-rose-500" aria-hidden="true">*</span>
+                </label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  required
+                  minlength="20"
+                  maxlength="3000"
+                  rows="6"
+                  placeholder="Tell me what's on your mind…"
+                  class="
+                    px-4 py-3 rounded-xl text-sm resize-y
+                    bg-white dark:bg-slate-800
+                    border border-slate-300 dark:border-slate-600
+                    text-slate-900 dark:text-slate-50
+                    placeholder:text-slate-400 dark:placeholder:text-slate-500
+                    focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent
+                    transition-shadow duration-200
+                  "
+                  aria-required="true"
+                  aria-describedby="message-error message-hint"
+                ></textarea>
+                <div class="flex justify-between items-center">
+                  <span
+                    id="message-error"
+                    class="text-xs text-rose-500 hidden"
+                    role="alert"
+                  >Message must be at least 20 characters.</span>
+                  <span
+                    id="message-hint"
+                    class="text-xs text-slate-400 dark:text-slate-500 ml-auto"
+                  >
+                    <span id="char-count">0</span>/3000
+                  </span>
+                </div>
+              </div>
+
+              <!-- Honeypot (anti-spam — hidden from humans) -->
+              <input type="text" name="_gotcha" class="hidden" tabindex="-1" aria-hidden="true" />
+
+              <!-- Global form error -->
+              <div
+                id="form-error"
+                class="hidden flex items-start gap-2 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-sm text-rose-700 dark:text-rose-400"
+                role="alert"
+                aria-live="assertive"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  class="shrink-0 mt-0.5" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="form-error-text">Something went wrong. Please try again.</span>
+              </div>
+
+              <!-- Submit -->
+              <button
+                id="submit-btn"
+                type="submit"
+                class="
+                  self-start inline-flex items-center justify-center gap-2
+                  px-7 py-3.5 rounded-xl
+                  bg-indigo-600 dark:bg-indigo-500 text-white
+                  font-semibold text-sm
+                  hover:bg-indigo-700 dark:hover:bg-indigo-400
+                  active:scale-95
+                  disabled:opacity-60 disabled:cursor-not-allowed disabled:scale-100
+                  transition-all duration-200
+                  shadow-lg shadow-indigo-500/30
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2
+                "
+              >
+                <span id="submit-idle">Send message</span>
+                <span id="submit-loading" class="hidden inline-flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                    class="animate-spin" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                  </svg>
+                  Sending…
+                </span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Success state (hidden until form is sent) -->
+          <div
+            id="form-success"
+            class="hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="
+              flex flex-col items-start gap-4 p-8 rounded-2xl
+              bg-emerald-50 dark:bg-emerald-950/30
+              border border-emerald-200 dark:border-emerald-800
+            ">
+              <div class="
+                w-12 h-12 rounded-full flex items-center justify-center
+                bg-emerald-100 dark:bg-emerald-900
+                text-emerald-600 dark:text-emerald-400
+              ">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-50 mb-1">Message sent!</h3>
+                <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
+                  Thanks for reaching out. I'll get back to you within 48 hours.
+                </p>
+              </div>
+              <a
+                href="/"
+                class="
+                  inline-flex items-center gap-1.5 text-sm font-medium
+                  text-indigo-600 dark:text-indigo-400
+                  hover:underline
+                "
+              >
+                ← Back to home
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Contact info sidebar (right, narrower) ─────────────────────── -->
+        <aside class="lg:col-span-2" aria-label="Other contact methods">
+          <h2 class="text-xl font-bold text-slate-900 dark:text-slate-50 mb-6">
+            Other ways to reach me
+          </h2>
+
+          <ul class="flex flex-col gap-4" role="list">
+            {CONTACT_METHODS.map(({ icon, label, value, href }) => (
+              <li>
+                <a
+                  href={href}
+                  target={href.startsWith('http') ? '_blank' : undefined}
+                  rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  class="
+                    group flex items-center gap-4 p-4 rounded-xl
+                    bg-white dark:bg-slate-800
+                    border border-slate-200 dark:border-slate-700
+                    hover:border-indigo-300 dark:hover:border-indigo-600
+                    hover:shadow-md hover:shadow-indigo-500/10
+                    transition-all duration-200
+                    focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500
+                  "
+                >
+                  <span class="
+                    flex items-center justify-center w-10 h-10 rounded-lg
+                    bg-indigo-50 dark:bg-indigo-950/60
+                    text-indigo-600 dark:text-indigo-400
+                    shrink-0
+                    group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/60
+                    transition-colors duration-200
+                  " set:html={icon} />
+                  <div class="min-w-0">
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mb-0.5">{label}</p>
+                    <p class="text-sm font-medium text-slate-700 dark:text-slate-300 truncate
+                      group-hover:text-indigo-600 dark:group-hover:text-indigo-400
+                      transition-colors duration-200"
+                    >
+                      {value}
+                    </p>
+                  </div>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                    class="ml-auto shrink-0 text-slate-300 dark:text-slate-600 group-hover:text-indigo-400 transition-colors" aria-hidden="true">
+                    <path d="M5 12h14M12 5l7 7-7 7"/>
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+
+          <!-- Availability note -->
+          <div class="
+            mt-8 p-5 rounded-xl
+            bg-amber-50 dark:bg-amber-950/30
+            border border-amber-200 dark:border-amber-800
+          ">
+            <div class="flex items-start gap-3">
+              <span class="text-xl shrink-0 mt-0.5" aria-hidden="true">⏱️</span>
+              <div>
+                <p class="text-sm font-semibold text-amber-900 dark:text-amber-300 mb-1">
+                  Response time
+                </p>
+                <p class="text-xs text-amber-800 dark:text-amber-400 leading-relaxed">
+                  I aim to reply to all messages within 48 hours on weekdays.
+                  For urgent matters, Twitter DMs are fastest.
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ── Newsletter section ────────────────────────────────────────────── -->
+    <section class="
+      max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 lg:pb-28
+      border-t border-slate-200 dark:border-slate-800 pt-12
+    ">
+      <NewsletterForm compact={true} />
+    </section>
+
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script define:vars={{ FORMSPREE_URL }}>
+  const form        = document.getElementById('contact-form');
+  const wrapper     = document.getElementById('contact-form-wrapper');
+  const successBox  = document.getElementById('form-success');
+  const submitBtn   = document.getElementById('submit-btn');
+  const submitIdle  = document.getElementById('submit-idle');
+  const submitLoad  = document.getElementById('submit-loading');
+  const formError   = document.getElementById('form-error');
+  const formErrTxt  = document.getElementById('form-error-text');
+
+  // ── Character counter ────────────────────────────────────────────────────
+  const messageArea = document.getElementById('contact-message');
+  const charCount   = document.getElementById('char-count');
+
+  messageArea.addEventListener('input', () => {
+    charCount.textContent = messageArea.value.length;
+  });
+
+  // ── Field validators ──────────────────────────────────────────────────────
+  function validateField(id, errorId, testFn) {
+    const el  = document.getElementById(id);
+    const err = document.getElementById(errorId);
+    const ok  = testFn(el.value.trim());
+    err.classList.toggle('hidden', ok);
+    el.setAttribute('aria-invalid', String(!ok));
+    return ok;
+  }
+
+  // ── Loading state ─────────────────────────────────────────────────────────
+  function setLoading(on) {
+    submitBtn.disabled = on;
+    submitIdle.classList.toggle('hidden', on);
+    submitLoad.classList.toggle('hidden', !on);
+  }
+
+  // ── Submit ────────────────────────────────────────────────────────────────
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Clear global error
+    formError.classList.add('hidden');
+
+    // Validate each field
+    const nameOk = validateField('contact-name', 'name-error',
+      v => v.length >= 2 && v.length <= 100);
+    const emailOk = validateField('contact-email', 'email-error',
+      v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
+    const subjectOk = validateField('contact-subject', 'subject-error',
+      v => v.length > 0);
+    const messageOk = validateField('contact-message', 'message-error',
+      v => v.length >= 20 && v.length <= 3000);
+
+    if (!nameOk || !emailOk || !subjectOk || !messageOk) {
+      // Focus the first invalid field
+      ['contact-name', 'contact-email', 'contact-subject', 'contact-message'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el.getAttribute('aria-invalid') === 'true') el.focus();
+      });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const data = new FormData(form);
+      const res  = await fetch(FORMSPREE_URL, {
+        method:  'POST',
+        body:    data,
+        headers: { Accept: 'application/json' },
+      });
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.error ?? `Error ${res.status}`);
+      }
+
+      // Show success, hide form
+      wrapper.classList.add('hidden');
+      successBox.classList.remove('hidden');
+      successBox.focus();
+
+    } catch (err) {
+      formErrTxt.textContent = err instanceof Error ? err.message : 'Network error. Please try again.';
+      formError.classList.remove('hidden');
+      formError.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  // ── Inline blur-time validation for better UX ─────────────────────────────
+  document.getElementById('contact-name').addEventListener('blur', () =>
+    validateField('contact-name', 'name-error', v => v.length >= 2));
+  document.getElementById('contact-email').addEventListener('blur', () =>
+    validateField('contact-email', 'email-error', v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)));
+  document.getElementById('contact-message').addEventListener('blur', () =>
+    validateField('contact-message', 'message-error', v => v.length >= 20));
+</script>

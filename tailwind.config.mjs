@@ -126,8 +126,8 @@ export default {
   // Plugins — add official Tailwind plugins here as the project grows.
   // ---------------------------------------------------------------------------
   plugins: [
-    // Uncomment each line after running: npm install <package>
-    // require('@tailwindcss/typography'),
+    // @tailwindcss/typography — provides `prose` classes used in blog posts.
+    require('@tailwindcss/typography'),
     // require('@tailwindcss/forms'),
     // require('@tailwindcss/aspect-ratio'),
   ],
